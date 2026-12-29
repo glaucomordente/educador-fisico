@@ -1,0 +1,13 @@
+import assert from'node:assert/strict';import test from'node:test';import * as L from'../logica.js';
+const b=L.config({c:'barra'}),p=L.config({c:'pino'}),it={series:3,min:8,max:12,descanso:90},S=(kg,...r)=>r.map(x=>({kg,reps:x,feito:true}));
+test('anilhas',()=>{assert.deepEqual(L.porLado(b,80).placas,[25,5]);assert.deepEqual(L.porLado(b,22.5).placas,[1.25]);assert.equal(L.textoCarga(b,20),'Só a barra, 20 kg');assert.equal(L.textoCarga(b,81),'Não fecha com as anilhas comuns');assert.deepEqual(L.porLado(L.config({c:'anilha'}),80).placas,[25,15])});
+test('pino',()=>{assert.equal(L.textoCarga(p,45),'Pino na 9ª placa, 5 kg cada');assert.equal(L.ajustar(p,5,-1),5)});
+test('progressão',()=>{assert.equal(L.sugerir(b,it,null).series[0].kg,20);assert.equal(L.sugerir(b,it,{series:S(80,12,12,12)}).series[0].kg,82.5);
+ const m=L.sugerir(b,it,{series:S(80,12,10,8)});assert.deepEqual(m.series.map(s=>[s.kg,s.reps]),[[80,12],[80,11],[80,9]]);
+ assert.equal(L.sugerir(b,it,{dor:true,series:S(80,12,12,12)}).series[0].kg,72.5);
+ assert.equal(L.sugerir(b,it,{series:S(80,12,12)}).series[0].kg,80,'menos séries que o plano não sobe');
+ assert.equal(L.sugerir(p,it,{series:S(5,8),dor:true}).series[0].kg,5)});
+test('dor sem série feita',()=>{const h=[{exercicios:[{ex:'a',series:S(80,12,12,12)}]},{exercicios:[{ex:'a',dor:true,series:[{kg:82.5,reps:8,feito:false}]}]}];assert.equal(L.sugerir(b,it,L.ultimaVez(h,'a')).series[0].kg,72.5)});
+test('rodízio e semana',()=>{const P=[{id:'a'},{id:'b'}];assert.equal(L.proximoPlano(P,[]).id,'a');assert.equal(L.proximoPlano(P,[{plano:'a'}]).id,'b');assert.equal(L.proximoPlano(P,[{plano:'b'}]).id,'a');
+ const t=new Date(2026,11,29,10).getTime(),w=L.semana(t,[{fim:new Date(2026,11,28,23,59).getTime()}]);assert.deepEqual(w.map(d=>[d.feito,d.hoje]).slice(0,2),[[true,false],[false,true]])});
+test('cópia',()=>{assert.ok(L.validarCopia({}));const o={app:'educador-fisico',versao:1,planos:[],sessoes:[],equipamentos:{}};assert.equal(L.validarCopia(o),null);assert.ok(L.validarCopia({...o,sessoes:[{id:'x'}]}));assert.ok(L.validarCopia({...o,planos:[{id:'x',nome:'y',itens:[{ex:'z',series:1e9,min:1,max:1,descanso:1}]}]}))});
