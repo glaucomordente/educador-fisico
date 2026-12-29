@@ -51,5 +51,5 @@ const serieOk=s=>s&&N(s.kg,0,2000)&&N(s.reps,0,3600)&&typeof s.feito==='boolean'
 const cfgOk=c=>c&&(c.tipo===undefined||c.tipo in TIPOS)&&(c.passo===undefined||N(c.passo,0,100))&&(c.barra===undefined||N(c.barra,0,100));
 export function sessaoOk(s){return!!s&&T(s.id)&&T(s.nome)&&N(s.inicio,1,1e14)&&N(s.fim,1,1e14)&&L(s.exercicios,60)&&s.exercicios.every(e=>e&&T(e.ex)&&cfgOk(e.cfg)&&e.cfg.tipo in TIPOS&&L(e.series,30)&&e.series.every(serieOk))}
 export function planoOk(p){return!!p&&T(p.id)&&T(p.nome)&&L(p.itens,60)&&p.itens.every(i=>i&&T(i.ex)&&N(i.series,1,10)&&N(i.min,1,3600)&&N(i.max,i.min,3600)&&N(i.descanso,0,900))}
-export function validarCopia(o){if(!o||o.app!=='educador-fisico'||o.versao!==1)return'Este arquivo não é uma cópia deste app.';
+export function validarCopia(o){if(!o||o.app!=='educador-fisico'||![1,2].includes(o.versao))return'Este arquivo não é uma cópia deste app.';
   if(!L(o.planos,50)||!o.planos.every(planoOk)||!L(o.sessoes,20000)||!o.sessoes.every(sessaoOk)||typeof o.equipamentos!=='object'||!o.equipamentos||!Object.values(o.equipamentos).every(cfgOk))return'A cópia está incompleta ou danificada.';return null}

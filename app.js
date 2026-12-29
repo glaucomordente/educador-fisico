@@ -1,29 +1,37 @@
 import{html,render}from'./lib/preact-htm.js';
+export{html};
 import*as L from'./logica.js';
 import*as D from'./dados.js';
-const $=(p,s=24,w=2)=>html`<svg aria-hidden="true" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w} stroke-linecap="round" stroke-linejoin="round"><path d=${p}/></svg>`;
-const I={x:'M6 6l12 12M18 6L6 18',mais:'M6 12h12M12 6v12',menos:'M6 12h12',ok:'M6 12.5l4 4 8-9',ir:'M9 5l7 7-7 7',sobe:'M6 14l6-6 6 6',desce:'M6 10l6 6 6-6',volta:'M15 5l-7 7 7 7',perfil:'M16 8a4 4 0 11-8 0 4 4 0 018 0M4 21c1-5 4-7 8-7s7 2 8 7',
+import*as C from'./ia.js';
+import*as V from'./saude.js';
+import*as T from'./telas.js';
+const NO_CLAUDE=!!window.claude?.use;
+export const $=(p,s=24,w=2)=>html`<svg aria-hidden="true" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w} stroke-linecap="round" stroke-linejoin="round"><path d=${p}/></svg>`;
+export const I={x:'M6 6l12 12M18 6L6 18',mais:'M6 12h12M12 6v12',menos:'M6 12h12',ok:'M6 12.5l4 4 8-9',ir:'M9 5l7 7-7 7',sobe:'M6 14l6-6 6 6',desce:'M6 10l6 6 6-6',volta:'M15 5l-7 7 7 7',perfil:'M16 8a4 4 0 11-8 0 4 4 0 018 0M4 21c1-5 4-7 8-7s7 2 8 7',
  rede:'M3 3l18 18M8.500 16.500a5 5 0 017 0M5 13a10 10 0 015-2.700M19 13a10 10 0 00-3-2M2 9a15 15 0 014.500-2.700M22 9a15 15 0 00-11-4M12 20h.01',
  hoje:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',treino:'M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12',corpo:'M4 17l5-6 4 3 7-8',comida:'M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 1-3 4-3 7h3zM17 10v11',conversa:'M4 5h16v11H11l-5 4v-4H4z'};
+export const novoId=()=>id();
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const it=(ex,series,min,max,descanso)=>({ex,series,min,max,descanso});
-const EXEMPLO=()=>[{id:id(),nome:'Exemplo A',itens:[it('Leg_Press',3,8,12,120),it('Wide-Grip_Lat_Pulldown',3,8,12,90),it('Dumbbell_Bench_Press',3,8,12,90),it('Seated_Cable_Rows',3,8,12,90),it('Seated_Leg_Curl',3,10,15,90),it('Plank',3,20,45,60)]},
- {id:id(),nome:'Exemplo B',itens:[it('Barbell_Squat',3,8,12,120),it('Barbell_Bench_Press_-_Medium_Grip',3,8,12,120),it('Bent_Over_Barbell_Row',3,8,12,90),it('Dumbbell_Shoulder_Press',3,8,12,90),it('Barbell_Curl',3,8,12,60),it('Standing_Calf_Raises',3,10,15,60)]}];
+const EXEMPLO=()=>[{id:'exemplo-a',nome:'Exemplo A',itens:[it('Leg_Press',3,8,12,120),it('Wide-Grip_Lat_Pulldown',3,8,12,90),it('Dumbbell_Bench_Press',3,8,12,90),it('Seated_Cable_Rows',3,8,12,90),it('Seated_Leg_Curl',3,10,15,90),it('Plank',3,20,45,60)]},
+ {id:'exemplo-b',nome:'Exemplo B',itens:[it('Barbell_Squat',3,8,12,120),it('Barbell_Bench_Press_-_Medium_Grip',3,8,12,120),it('Bent_Over_Barbell_Row',3,8,12,90),it('Dumbbell_Shoulder_Press',3,8,12,90),it('Barbell_Curl',3,8,12,60),it('Standing_Calf_Raises',3,10,15,60)]}];
 
 let base=[],mapa=new Map,planos=[],sessoes=[],equip={},atual=null,copia=null;
-const S={tela:'hoje',folha:null,plano:null,rede:navigator.onLine,pronto:false,nova:false,instalar:null,aviso:null,agora:Date.now()};
+export const S={tela:'hoje',folha:null,plano:null,rede:navigator.onLine,pronto:false,nova:false,instalar:null,aviso:null,agora:Date.now()};
+// O que as outras telas podem ler e mudar.
+export const A={get planos(){return planos},get sessoes(){return sessoes},get atual(){return atual},get base(){return base},get mapa(){return mapa},nome:i=>E(i).n,tempo:i=>E(i).c==='tempo',trocarPlanos(p){planos=p;salvar('planos',planos)},linhasDados:()=>linhasDados()};
 const E=i=>mapa.get(i)||{id:i,n:i.replaceAll('_',' '),c:'corpo',m:[],s:[],p:[]};
 const calmo=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const desenhar=()=>render(html`<${App}/>`,document.getElementById('app'));
+export const desenhar=()=>render(html`<${App}/>`,document.getElementById('app'));
 
 /* Botão voltar do Android: fecha a folha, depois a tela. */
 let guarda=false,pular=false;
-function guardarVoltar(){const quer=!!S.folha||S.tela!=='hoje';if(quer&&!guarda){history.pushState({g:1},'');guarda=true}else if(!quer&&guarda){pular=true;guarda=false;history.back()}}
-addEventListener('popstate',()=>{if(pular){pular=false;return}guarda=false;if(S.folha)mudar({folha:null});else if(S.tela==='plano')ir('treino');else ir('hoje')});
-function mudar(o){Object.assign(S,o);desenhar();guardarVoltar()}
-function ir(tela,extra){const f=()=>{mudar({tela,folha:null,...extra});document.querySelector('.tela')?.scrollTo(0,0)};if(document.startViewTransition&&!calmo()&&tela!==S.tela)document.startViewTransition(f);else f();acender()}
-function avisar(t){S.aviso=t;desenhar();clearTimeout(avisar.t);avisar.t=setTimeout(()=>mudar({aviso:null}),4000)}
-const falha=e=>{console.error(e);avisar('Não consegui salvar. Verifique o espaço livre no celular.')};
+function guardarVoltar(){if(NO_CLAUDE)return;const quer=!!S.folha||S.tela!=='hoje';if(quer&&!guarda){history.pushState({g:1},'');guarda=true}else if(!quer&&guarda){pular=true;guarda=false;history.back()}}
+addEventListener('popstate',()=>{if(pular){pular=false;return}guarda=false;if(S.folha)mudar({folha:null});else if(S.tela==='plano')ir('treino');else if(S.tela==='conferir'){T.U.conf=null;ir('corpo')}else if(S.tela==='proposta')ir('avaliacao');else if(S.tela==='avaliacao'&&T.U.perfil)ir('perfil');else ir('hoje')});
+export function mudar(o){if(o.folha&&!('aviso'in o))S.aviso=null;Object.assign(S,o);desenhar();guardarVoltar()}
+export function ir(tela,extra){const f=()=>{mudar({tela,folha:null,...extra});const t=document.querySelector('.tela');t?.scrollTo(0,tela==='conversa'?t.scrollHeight:0)};if(document.startViewTransition&&!calmo()&&tela!==S.tela)document.startViewTransition(f);else f();acender()}
+export function avisar(t){S.aviso=t;desenhar();clearTimeout(avisar.t);avisar.t=setTimeout(()=>mudar({aviso:null}),4000)}
+export const falha=e=>{console.error(e);avisar('Não consegui salvar. Verifique o espaço livre no aparelho.')};
 const salvar=(k,v)=>D.guardar(k,v).catch(falha);
 const salvarAtual=()=>{desenhar();return salvar('atual',atual)};
 
@@ -55,12 +63,14 @@ async function descartar(){try{await D.guardar('atual',null)}catch(e){falha(e);r
 function dor(encerrar){const x=X();x.dor=true;x.pulado=true;atual.descanso=null;salvar('atual',atual);if(encerrar){concluir();return}const j=seguinte();if(j<0)mudar({folha:{t:'fim'}});else para(j)}
 
 /* Cópia de segurança */
-async function exportar(){const dia=new Date().toLocaleDateString('sv-SE'),f=new File([JSON.stringify({app:'educador-fisico',versao:1,criada:Date.now(),planos,equipamentos:equip,sessoes})],`educador-${dia}.json`,{type:'application/json'});
- let ok=false;try{if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer: coarse)').matches){await navigator.share({files:[f]});ok=true}}catch(e){if(e.name==='AbortError')return}
- if(!ok){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}copia=Date.now();salvar('copia',copia);avisar('Cópia criada. Guarde em um lugar seguro, como o Google Drive.')}
-async function importar(ev){const f=ev.target.files[0];ev.target.value='';if(!f)return;let o;try{if(f.size>3e7)throw 0;o=JSON.parse(await f.text())}catch{avisar('Não consegui ler este arquivo.');return}const erro=L.validarCopia(o);if(erro){avisar(erro);return}mudar({folha:{t:'restaurar',o}})}
-async function restaurar(o){try{await D.substituir(o)}catch(e){falha(e);return}planos=o.planos;equip=o.equipamentos;sessoes=[...o.sessoes].sort((a,b)=>a.fim-b.fim);atual=null;mudar({folha:null});avisar('Cópia restaurada.')}
-async function apagarTudo(){try{await D.substituir(null)}catch(e){falha(e);return}planos=EXEMPLO();salvar('planos',planos);equip={};sessoes=[];atual=null;copia=null;ir('hoje');avisar('Tudo foi apagado deste celular.')}
+async function exportar(){const f=new File([JSON.stringify({app:'educador-fisico',versao:2,criada:Date.now(),planos,equipamentos:equip,sessoes,...T.paraCopia()})],`educador-${V.diaISO()}.json`,{type:'application/json'});
+ if(NO_CLAUDE){try{const d=await window.claude.use('downloads');if(!d)throw{code:'unavailable'};await d.save({filename:f.name,data:f})}catch(e){if(e.code!=='declined')avisar(e.code==='rate_limited'?'Já existe um pedido aberto. Espere um pouco.':'Aqui não dá para salvar o arquivo. Abra o app no computador para baixar a cópia.');return}}
+ else{let ok=false;try{if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer: coarse)').matches){await navigator.share({files:[f]});ok=true}}catch(e){if(e.name==='AbortError')return}
+ if(!ok){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}}copia=Date.now();salvar('copia',copia);avisar('Cópia criada. Guarde em um lugar seguro, como o Google Drive.')}
+async function importar(ev){const f=ev.target.files[0];ev.target.value='';if(!f)return;let o;try{if(f.size>3e7)throw 0;o=JSON.parse(await f.text())}catch{avisar('Não consegui ler este arquivo.');return}const erro=L.validarCopia(o)||T.validarExtra(o);if(erro){avisar(erro);return}mudar({folha:{t:'restaurar',o}})}
+async function restaurar(o){mudar({folha:null});avisar('Restaurando a cópia');const x=o.versao===1?{...T.paraCopia(),...o}:o;try{await D.substituir(x)}catch(e){falha(e);return}planos=x.planos;equip=x.equipamentos;sessoes=[...x.sessoes].sort((a,b)=>a.fim-b.fim);atual=null;T.carregar(x);mudar({folha:null});avisar('Cópia restaurada.')}
+async function apagarTudo(){try{await D.substituir(null)}catch(e){falha(e);return}planos=EXEMPLO();equip={};sessoes=[];atual=null;copia=null;T.carregar({});ir('hoje');avisar('Tudo foi apagado.')}
+function linhasDados(){return html`<p class="estado">${D.ondeFica()==='claude'?D.pendentes()?D.semRede()?'Sem conexão. Suas mudanças serão enviadas quando a rede voltar.':'Salvando':'Tudo salvo, em área particular da sua conta do Claude':S.pronto?'Pronto para abrir sem internet':'Ainda preparando o uso sem internet'}</p><button class="linha" onClick=${exportar}><span><b>Salvar uma cópia</b><small>${copia?'Última: '+dia(copia).toLowerCase():'Nenhuma cópia ainda'}</small></span>${$(I.ir,22)}</button><label class="linha"><span><b>Restaurar uma cópia</b><small>Aceita também a cópia do app instalado</small></span>${$(I.ir,22)}<input type="file" id="arquivo-copia" class="so" accept=".json,application/json" onChange=${importar}/></label><button class="linha verm" onClick=${()=>mudar({folha:{t:'certeza',titulo:'Apagar tudo?',x:'Perfil, treinos, refeições, medições e conversa serão apagados. Não dá para desfazer sem uma cópia.',b:'Apagar tudo',f:apagarTudo}})}><span><b>Apagar tudo</b><small>Volta o app ao começo</small></span></button>`}
 
 /* Peças */
 const COR={25:['#C4332B',1,34],20:['#1F5BE0',1,30],15:['#F0B400',.88,27],10:['#1B8A4F',.74,24],5:['#FFFFFF',.57,18],2.5:['#3A4047',.44,14],1.25:['#9AA3AD',.34,10]};
@@ -69,24 +79,24 @@ const Pino=({c,kg})=>{const n=L.placaDoPino(c,kg),t=14,ini=Math.max(0,Math.min(n
 const Halter=({kg})=>{const a=Math.min(1,.42+kg/60);return html`<div class="halter"><i class="h2" style=${{height:a*92+'px'}}/><i class="h1" style=${{height:a*128+'px'}}/><i class="cabo"/><i class="h1" style=${{height:a*128+'px'}}/><i class="h2" style=${{height:a*92+'px'}}/></div>`};
 const Figura=({c,kg})=>c.tipo==='pino'?html`<${Pino} c=${c} kg=${kg}/>`:c.tipo==='halter'?html`<${Halter} kg=${kg}/>`:html`<${Barra} c=${c} kg=${kg}/>`;
 let rep;const segurar=f=>{const pare=()=>{clearTimeout(rep);rep=null};return{onClick:e=>{if(e.detail===0||!segurar.fez)f();segurar.fez=false},onPointerDown:()=>{segurar.fez=false;pare();const g=()=>{segurar.fez=true;f();rep=setTimeout(g,110)};rep=setTimeout(g,450)},onPointerUp:pare,onPointerLeave:pare,onPointerCancel:pare,onContextMenu:e=>e.preventDefault()}};
-const Passo=({t,v,menos,mais})=>html`<div class="passo"><span>${t}</span><div><button class="bola" aria-label=${'Diminuir '+t} ...${segurar(menos)}>${$(I.menos,20)}</button><output>${v}</output><button class="bola" aria-label=${'Aumentar '+t} ...${segurar(mais)}>${$(I.mais,20)}</button></div></div>`;
+export const Passo=({t,v,menos,mais})=>html`<div class="passo"><span>${t}</span><div><button class="bola" aria-label=${'Diminuir '+t} ...${segurar(menos)}>${$(I.menos,20)}</button><output>${v}</output><button class="bola" aria-label=${'Aumentar '+t} ...${segurar(mais)}>${$(I.mais,20)}</button></div></div>`;
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const faixa=(i,t)=>`${i.series} × ${i.min===i.max?i.min:i.min+' a '+i.max}${t==='tempo'?' s':''}`;
 const feitoTxt=(s,c)=>(L.temCarga(c.tipo)?L.num(s.kg)+' × ':'')+s.reps+(c.tipo==='tempo'?' s':L.temCarga(c.tipo)?'':' rep.');
-const dia=t=>{const h=new Date;h.setHours(0,0,0,0);const d=Math.round((h-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?'Hoje':d===1?'Ontem':new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long'})};
+export const dia=t=>{const h=new Date;h.setHours(0,0,0,0);const d=Math.round((h-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?'Hoje':d===1?'Ontem':new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long'})};
 const minutos=s=>Math.max(1,Math.round((s.fim-s.inicio)/6e4));
 
 /* Telas */
 function Hoje(){const p=atual?planos.find(q=>q.id===atual.plano)||{nome:atual.nome,itens:[]}:L.proximoPlano(planos,sessoes),pri=atual?X():p?.itens[0]&&montar(p.itens[0]),feitas=atual?L.volume(atual):0;
- return html`<div class="tela"><header class="topo"><div><h1>Hoje</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}${S.rede?'':', sem internet'}</p></div><button class="bola cinza" aria-label="Ajustes e cópia de segurança" onClick=${()=>mudar({folha:{t:'ajustes'}})}>${$(I.perfil,22)}</button></header>
+ return html`<div class="tela"><header class="topo"><div><h1>Hoje</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}${S.rede?'':', sem internet'}</p></div><button class="bola cinza" aria-label="Abrir perfil" onClick=${()=>ir('perfil')}>${$(I.perfil,22)}</button></header>
  ${p?html`<section class="heroi cartao entra"><p>${atual?`Em andamento, ${feitas} ${feitas===1?'série feita':'séries feitas'}`:`${p.itens.length} exercícios`}</p><h2>${atual?atual.nome:p.nome}</h2><div class="figura">${pri&&html`<${Figura} c=${L.temCarga(pri.cfg.tipo)?pri.cfg:L.config({c:'barra'})} kg=${L.temCarga(pri.cfg.tipo)?Math.max(...pri.series.map(s=>s.kg),pri.cfg.tipo==='pino'?0:pri.cfg.tipo==='halter'?10:60):60}/>`}</div><button class="cta" onClick=${()=>atual?ir('sessao'):comecar(p)}>${atual?'Continuar treino':'Começar treino'}</button></section>`:html`<section class="heroi cartao entra"><h2>Crie seu primeiro treino</h2><div class="figura"/><button class="cta" onClick=${()=>ir('treino')}>Ir para Treino</button></section>`}
  <div class="semana entra">${L.semana(Date.now(),sessoes).map(d=>html`<div key=${d.n}><span>${d.n}</span><i class=${d.feito?'feito':d.hoje?'hoje':''} role="img" aria-label=${d.feito?'Treino feito':d.hoje?'Hoje':'Sem treino'}>${d.feito&&$(I.ok,18,3)}</i></div>`)}</div>
- ${S.instalar&&html`<button class="linha destaque" onClick=${async()=>{const e=S.instalar;e.prompt();await e.userChoice;mudar({instalar:null})}}><span><b>Instalar no celular</b><small>Abre pelo ícone, mesmo sem internet</small></span>${$(I.ir,22)}</button>`}
+ <${T.Cartoes}/>${S.instalar&&html`<button class="linha destaque" onClick=${async()=>{const e=S.instalar;e.prompt();await e.userChoice;mudar({instalar:null})}}><span><b>Instalar no celular</b><small>Abre pelo ícone, mesmo sem internet</small></span>${$(I.ir,22)}</button>`}
  ${S.nova&&!atual&&html`<button class="linha destaque" onClick=${atualizar}><span><b>Atualizar o app</b><small>Há uma versão nova pronta</small></span>${$(I.ir,22)}</button>`}
- ${sessoes.length>=4&&(!copia||Date.now()-copia>30*864e5)&&html`<button class="linha destaque" onClick=${exportar}><span><b>Salvar uma cópia</b><small>${copia?'A última tem mais de um mês':'Seus treinos só existem neste celular'}</small></span>${$(I.ir,22)}</button>`}
+ ${!NO_CLAUDE&&sessoes.length>=4&&(!copia||Date.now()-copia>30*864e5)&&html`<button class="linha destaque" onClick=${exportar}><span><b>Salvar uma cópia</b><small>${copia?'A última tem mais de um mês':'Seus treinos só existem neste celular'}</small></span>${$(I.ir,22)}</button>`}
  <h3>Últimos treinos</h3>${sessoes.length?sessoes.slice(-20).reverse().map(s=>html`<button key=${s.id} class="linha" onClick=${()=>mudar({folha:{t:'resumo',s,antigo:true}})}><span><b>${s.nome}</b><small>${dia(s.fim)}, ${minutos(s)} min</small></span><em>${L.volume(s)} séries</em></button>`):html`<p class="vazio">O primeiro treino concluído aparece aqui.</p>`}</div>`}
 
-function Treinos(){return html`<div class="tela"><header class="topo"><div><h1>Treino</h1><p>${planos.some(p=>p.nome.startsWith('Exemplo'))?'Os exemplos servem para testar. Troque pelos seus.':'Seus treinos'}</p></div></header>
+function Treinos(){return html`<div class="tela"><header class="topo"><div><h1>Treino</h1><p>${planos.some(p=>p.nome.startsWith('Exemplo'))?'Faça a avaliação, no perfil, para receber o seu plano.':'Seus treinos'}</p></div></header>
  ${atual&&html`<button class="linha destaque" onClick=${()=>ir('sessao')}><span><b>Continuar ${atual.nome}</b><small>${L.volume(atual)} séries feitas</small></span>${$(I.ir,22)}</button>`}
  ${planos.map(p=>html`<section class="plano entra" key=${p.id}><h2>${p.nome}</h2><p>${p.itens.map(i=>E(i.ex).n).join(', ')||'Sem exercícios ainda'}</p><div class="dupla"><button class="sec" onClick=${()=>ir('plano',{plano:p.id})}>Editar</button><button class="cta" disabled=${!!atual||!p.itens.length} onClick=${()=>comecar(p)}>Começar</button></div></section>`)}
  <button class="sec cheio" onClick=${()=>{const p={id:id(),nome:'Treino '+String.fromCharCode(65+planos.length%26),itens:[]};planos.push(p);salvar('planos',planos);ir('plano',{plano:p.id})}}>Criar treino</button></div>`}
@@ -109,12 +119,10 @@ function Sessao(){if(!atual)return null;const x=X(),e=E(x.ex),c=x.cfg,cg=L.temCa
  <${Descanso} x=${x} j=${j} pronto=${pronto}/>`}
 function Descanso({x,j,pronto}){const d=atual.descanso,r=d?Math.max(0,d.fim-S.agora):0;return html`<div class=${'descanso'+(d?' aberto':'')} inert=${!d}><div class="anel"><svg aria-hidden="true" viewBox="0 0 216 216"><circle cx="108" cy="108" r="96" stroke="#33383E"/><circle cx="108" cy="108" r="96" stroke="#F0B400" stroke-linecap="round" pathLength="1" stroke-dasharray=${(d?r/d.total:0)+' 2'} transform="rotate(-90 108 108)"/></svg><div role="timer"><span>Descanso</span><b>${mmss(r)}</b></div></div>
  <div class="dupla um2"><button class="esc" onClick=${()=>{d.fim+=15000;d.total=Math.max(d.total,d.fim-Date.now());salvarAtual()}}>+15 s</button><button class="cl" onClick=${()=>{if(pronto&&j>=0)para(j);else{atual.descanso=null;salvarAtual()}}}>${pronto&&j>=0?'Próximo exercício':'Próxima série'}</button></div></div>`}
-const Breve=({n,x})=>html`<div class="tela"><header class="topo"><div><h1>${n}</h1></div></header><p class="vazio">${x}</p></div>`;
 
 /* Folhas */
 const FO={
-ajustes:()=>({t:'Ajustes',s:S.pronto?'Pronto para abrir sem internet':'Ainda preparando o uso sem internet',c:html`<button class="linha" onClick=${exportar}><span><b>Salvar uma cópia</b><small>${copia?'Última: '+dia(copia).toLowerCase():'Nenhuma cópia ainda'}</small></span>${$(I.ir,22)}</button><label class="linha"><span><b>Restaurar uma cópia</b><small>Substitui o que está neste celular</small></span>${$(I.ir,22)}<input type="file" class="so" accept=".json,application/json" onChange=${importar}/></label><button class="linha verm" onClick=${()=>mudar({folha:{t:'certeza',titulo:'Apagar tudo?',x:`${sessoes.length} treinos feitos e seus treinos montados serão apagados deste celular. Não dá para desfazer sem uma cópia.`,b:'Apagar tudo',f:apagarTudo}})}><span><b>Apagar tudo</b><small>Treinos, histórico e equipamentos</small></span></button><p class="nota">Exercícios: base livre de <a href="https://github.com/gugeldev/exercicios-bd-ptbr/" target="_blank" rel="noopener">gugeldev</a>. Este app orienta, mas não substitui um profissional de saúde ou de educação física.</p>`}),
-restaurar:f=>({t:'Restaurar esta cópia?',s:`${f.o.sessoes.length} treinos feitos e ${f.o.planos.length} treinos montados`,c:html`<p class="corpo">O que está neste celular será substituído${sessoes.length?`, incluindo ${sessoes.length} treinos feitos`:''}.</p>`,b:'Restaurar',f:()=>restaurar(f.o)}),
+restaurar:f=>({t:'Restaurar esta cópia?',s:`${f.o.sessoes.length} treinos feitos e ${f.o.planos.length} treinos montados`,c:html`<p class="corpo">O que está no app será substituído${sessoes.length?`, incluindo ${sessoes.length} treinos feitos`:''}.</p>`,b:'Restaurar',f:()=>restaurar(f.o)}),
 certeza:f=>({t:f.titulo,c:html`<p class="corpo">${f.x}</p>`,b:f.b,f:f.f,perigo:true}),
 como:f=>{const e=E(f.ex);return{t:e.n,s:[e.m.join(', '),e.s.length&&'também usa '+e.s.join(', ').toLowerCase()].filter(Boolean).join('; '),c:html`${e.p.length?html`<ol class="passos">${e.p.map(p=>html`<li>${p}</li>`)}</ol>`:html`<p class="corpo">Este exercício ainda não tem instruções na base.</p>`}${!e.r&&e.p.length>0&&html`<p class="nota">Texto da base original, ainda não revisado.</p>`}${atual&&S.tela==='sessao'&&html`<button class="sec cheio" onClick=${()=>mudar({folha:{t:'equip',ex:f.ex}})}>Ajustar equipamento</button>`}`,b:'Entendi',f:fechar}},
 equip:f=>{const x=X(),c=x.cfg,up=n=>{const o={...equip[f.ex],...n};equip[f.ex]=o;salvar('equipamentos',equip);const nc=L.config(E(f.ex),o);x.series.forEach(s=>{if(!s.feito)s.kg=n.tipo?L.minimo(nc):Math.max(L.minimo(nc),c.tipo==='pino'&&n.passo?L.placaDoPino(c,s.kg)*nc.passo:s.kg)});x.cfg=nc;salvarAtual()};
@@ -128,25 +136,35 @@ buscar:f=>{const r=f.parecido&&E(f.parecido),l=L.buscar(base,f.q,r&&!f.q?e=>e.id
 lista:()=>({t:atual.nome,s:'Toque para ir a outro exercício',c:atual.exercicios.map((e,i)=>html`<button class="linha" key=${i} aria-current=${i===atual.i} onClick=${()=>para(i)}><span><b>${E(e.ex).n}</b><small>${e.pulado?'Pulado':faixa(e.alvo,e.cfg.tipo)}</small></span><em>${e.series.filter(s=>s.feito).length} de ${e.series.length}</em></button>`)}),
 dor:()=>({t:'Pare este exercício',c:html`<ul class="passos"><li>Dor no peito, desmaio ou falta de ar fora do normal: encerre o treino e procure atendimento agora. O SAMU atende no 192.</li><li>Dor aguda, que desce pelo braço ou pela perna, ou depois de uma queda: encerre o treino e procure avaliação.</li><li>Só um incômodo: pule este exercício. Na próxima vez, o app sugere menos carga.</li></ul><button class="sec cheio" onClick=${()=>dor(true)}>Encerrar o treino</button>`,b:'Pular este exercício',f:()=>dor(false)}),
 fim:()=>{const v=L.volume(atual),t=atual.exercicios.reduce((n,e)=>n+e.series.length,0);return{t:v===t?'Treino completo':'Sair do treino?',s:`${v} de ${t} séries feitas`,c:html`${v>0?html`<button class="sec cheio" onClick=${()=>ir('hoje')}>Continuar depois</button><button class="texto" onClick=${()=>mudar({folha:{t:'certeza',titulo:'Descartar este treino?',x:`As ${v} séries feitas não vão para o histórico.`,b:'Descartar',f:descartar}})}>Descartar este treino</button>`:html`<p class="corpo">Nenhuma série foi marcada. Sair agora não deixa registro.</p>`}`,b:v?'Concluir e salvar':'Sair sem registrar',f:concluir}},
+...T.FOLHAS,
 resumo:f=>({t:f.antigo?f.s.nome:'Treino salvo',s:`${f.antigo?dia(f.s.fim)+', ':''}${minutos(f.s)} min, ${L.volume(f.s)} séries`,c:html`<div class="resumo">${f.s.exercicios.map((e,i)=>html`<div key=${i}><b>${E(e.ex).n}</b><span>${e.series.filter(s=>s.feito).map(s=>feitoTxt(s,e.cfg)).join(', ')||'Nenhuma série'}${e.dor?'. Com dor':''}</span></div>`)}</div>${f.antigo&&html`<button class="texto" onClick=${()=>mudar({folha:{t:'certeza',titulo:'Apagar do histórico?',x:f.s.nome+', '+dia(f.s.fim).toLowerCase()+'. As próximas cargas deixam de considerar este treino.',b:'Apagar',f:async()=>{try{await D.apagarSessao(f.s.id)}catch(e){falha(e);return}sessoes=sessoes.filter(s=>s!==f.s);mudar({folha:null})}}})}>Apagar do histórico</button>`}`,b:'Fechar',f:fechar})};
 const fechar=()=>mudar({folha:null});
 let ult=null;
 function Folha(){if(S.folha)ult=S.folha;const a=!!S.folha;let o={t:''};if(ult)try{o=(a||!['serie','equip','lista','dor','fim'].includes(ult.t)||atual)?FO[ult.t](ult):o}catch(e){if(a)throw e}
  return html`<div class=${'veu'+(a?' aberto':'')} onClick=${fechar}/><div class=${'folha'+(a?' aberto':'')+(o.alta?' alta':'')} role="dialog" aria-modal="true" aria-label=${o.t} inert=${!a}><header><div><h2>${o.t}</h2>${o.s&&html`<p>${o.s}</p>`}</div><button class="bola cinza" aria-label="Fechar" onClick=${fechar}>${$(I.x,20)}</button></header><div class="miolo">${o.c}</div>${o.b&&html`<button class=${'cta'+(o.perigo?' perigo':'')} onClick=${o.f}>${o.b}</button>`}</div>`}
 const ABAS=[['hoje','Hoje'],['treino','Treino'],['corpo','Corpo'],['comida','Comida'],['conversa','Conversa']];
-function App(){const t=S.tela==='plano'?'treino':S.tela,k=ABAS.findIndex(a=>a[0]===t),s=S.tela==='sessao';
- return html`<main inert=${!!S.folha}>${s?html`<${Sessao}/>`:S.tela==='hoje'?html`<${Hoje}/>`:S.tela==='treino'?html`<${Treinos}/>`:S.tela==='plano'?html`<${Plano}/>`:S.tela==='corpo'?html`<${Breve} n="Corpo" x="A leitura da bioimpedância e os gráficos chegam em uma próxima etapa."/>`:S.tela==='comida'?html`<${Breve} n="Alimentação" x="A contagem de calorias disponíveis chega em uma próxima etapa."/>`:html`<${Breve} n="Conversa" x="A conversa com o Claude chega em uma próxima etapa."/>`}
+const TELAS={hoje:Hoje,treino:Treinos,plano:Plano,sessao:Sessao,corpo:T.Corpo,comida:T.Comida,conversa:T.Conversa,perfil:T.Perfil,avaliacao:T.Avaliacao,proposta:T.Proposta,conferir:T.Conferir};
+function App(){const t={plano:'treino',perfil:'hoje'}[S.tela]||S.tela,k=ABAS.findIndex(a=>a[0]===t),s=k<0,Tela=TELAS[S.tela];
+ return html`<main inert=${!!S.folha}><${Tela}/>
  ${!s&&html`<nav aria-label="Principal"><i style=${{transform:`translateX(${k*100}%)`}}><b/></i>${ABAS.map(([i,n])=>html`<button key=${i} aria-current=${i===t?'page':undefined} onClick=${()=>ir(i)}>${$(I[i])}<span>${n}</span></button>`)}</nav>`}</main><${Folha}/><div class=${'aviso'+(S.aviso?' aberto':'')} role="status">${S.aviso}</div>`}
 
 /* Uso sem internet e atualização */
 let reg,pediu=false;
 function atualizar(){pediu=true;reg?.waiting?.postMessage('trocar')}
-async function registrar(){if(!('serviceWorker'in navigator))return;try{reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pediu)location.reload()});
+async function registrar(){if(NO_CLAUDE||!('serviceWorker'in navigator))return;try{reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pediu)location.reload()});
  const ver=()=>{if(reg.waiting&&navigator.serviceWorker.controller)mudar({nova:true})};ver();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',ver));await navigator.serviceWorker.ready;mudar({pronto:true})}catch(e){console.error(e)}}
 addEventListener('online',()=>mudar({rede:true}));addEventListener('offline',()=>mudar({rede:false}));
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();mudar({instalar:e})});addEventListener('appinstalled',()=>mudar({instalar:null}));
-document.addEventListener('visibilitychange',()=>{acender();desenhar()});
+D.aoMudar(q=>{if(q==='recusado')avisar('Uma mudança não pôde ser salva. O espaço do app pode estar cheio.');else if(q==='perdido')avisar('O app perdeu a ligação com a sua conta. Feche e abra de novo.');else if(S.tela==='perfil')desenhar()});
+addEventListener('online',()=>D.bombear());
+let saiu=0;document.addEventListener('visibilitychange',()=>{acender();desenhar();if(document.visibilityState==='hidden'){saiu=Date.now();return}
+ // Outra janela do app pode ter mudado algo enquanto esta estava escondida.
+ if(D.ondeFica()==='claude'&&saiu&&Date.now()-saiu>6e4&&!D.pendentes()&&!S.folha&&!['avaliacao','proposta','conferir','plano'].includes(S.tela)&&T.U.vivo==null)D.ler().then(d=>{if(!D.pendentes()&&!S.folha){receber(d);if(S.tela==='sessao'&&!atual)ir('hoje');else desenhar()}}).catch(()=>{})});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&S.folha)fechar()});
-(async()=>{try{const[,b]=await Promise.all([D.abrir(),fetch('./dados/exercicios.json').then(r=>{if(!r.ok)throw Error('base '+r.status);return r.json()})]);base=b;mapa=new Map(b.map(e=>[e.id,e]));const d=await D.ler();sessoes=d.sessoes;equip=d.equipamentos||{};atual=d.atual||null;copia=d.copia||null;
- if(d.planos)planos=d.planos;else{planos=EXEMPLO();await D.guardar('planos',planos)}if(atual?.descanso&&atual.descanso.fim<Date.now())atual.descanso=null;S.agora=Date.now();desenhar();registrar()}
- catch(e){console.error(e);document.getElementById('app').innerHTML='<p style="padding:32px 20px">Não consegui abrir seus dados. Feche outras abas deste app, ou saia da navegação anônima, e tente de novo.</p>'}})();
+function receber(d){sessoes=d.sessoes;equip=d.equipamentos||{};atual=d.atual||null;copia=d.copia||null;planos=d.planos?.length?d.planos:EXEMPLO();if(atual?.descanso&&atual.descanso.fim<Date.now())atual.descanso=null;T.carregar(d);S.agora=Date.now()}
+const tela0=(t,f)=>render(html`<div class="abrindo"><${Barra} c=${{tipo:'barra',barra:20}} kg=${100}/><p>${t}</p>${f&&html`<button class="cta" onClick=${f}>Tentar de novo</button>`}</div>`,document.getElementById('app'));
+async function iniciar(antes){tela0('Abrindo');try{const[,b]=await Promise.all([D.abrir(),base.length?base:fetch('./dados/exercicios.json').then(r=>{if(!r.ok)throw Error('base '+r.status);return r.json()})]);base=b;mapa=new Map(b.map(e=>[e.id,e]));receber(await D.ler());C.ligar().then(desenhar);
+ if(antes?.tela&&TELAS[antes.tela]){Object.assign(T.U,antes.u);if(!(antes.tela==='sessao'&&!atual)&&!(antes.tela==='avaliacao'&&!T.U.rasc)&&!['proposta','conferir','plano'].includes(antes.tela))S.tela=antes.tela}desenhar();registrar();acender()}
+ catch(e){console.error(e);tela0(e.message==='sem-conta'?'Entre na sua conta do Claude para usar o app.':NO_CLAUDE?'Não consegui abrir seus dados agora. Confira a internet.':'Não consegui abrir seus dados. Feche outras abas deste app, ou saia da navegação anônima.',()=>iniciar(antes))}}
+const quente=window.claude?.hot;quente?.snapshot?.(()=>({tela:S.tela,u:{rasc:T.U.rasc,passo:T.U.passo,comendo:T.U.comendo,fala:T.U.fala}}));
+if(quente?.ready)quente.ready(iniciar);else iniciar(quente?.data);

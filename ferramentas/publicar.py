@@ -9,7 +9,7 @@ def icone(n,arq,esc):
     for s in(-1,1): r(s*.24,0,.13,.66,'#C4332B');r(s*.36,0,.075,.4,'#FFFFFF')
     im.resize((n,n),Image.LANCZOS).save(arq,optimize=True)
 icone(192,'icones/192.png',.86);icone(512,'icones/512.png',.86);icone(512,'icones/512-mascara.png',.66)
-A=['index.html','estilo.css','app.js','logica.js','dados.js','lib/preact-htm.js','dados/exercicios.json','fontes/archivo.woff2','manifest.webmanifest','icones/192.png','icones/512.png','icones/512-mascara.png']
+A=['index.html','estilo.css','app.js','logica.js','dados.js','ia.js','saude.js','telas.js','lib/pdf/pdf.js','lib/pdf/pdf.worker.js','lib/preact-htm.js','dados/exercicios.json','fontes/archivo.woff2','manifest.webmanifest','icones/192.png','icones/512.png','icones/512-mascara.png']
 h=hashlib.sha256()
 for a in A: h.update(a.encode());h.update(open(a,'rb').read())
 v=h.hexdigest()[:12]
@@ -23,3 +23,15 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
   e.respondWith(caches.open(NOME).then(c=>c.match(p,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
 """%(v,json.dumps(['./']+['./'+a for a in A if a!='index.html'])))
 print(v)
+
+# Versão que abre dentro do Claude: mesmos arquivos, sem instalação e sem política própria de conteúdo.
+import re,shutil
+S='saida-claude';shutil.rmtree(S,ignore_errors=True)
+for a in A:
+    if a in('index.html','manifest.webmanifest') or a.startswith('icones/'): continue
+    os.makedirs(os.path.dirname(f'{S}/{a}') or S,exist_ok=True);shutil.copy(a,f'{S}/{a}')
+for a in('lib/LICENCA-preact.txt','lib/LICENCA-htm.txt','lib/pdf/LICENCA.txt','fontes/LICENCA.txt'): shutil.copy(a,f'{S}/{a}')
+h=open('index.html').read()
+h=re.sub(r'<meta http-equiv="Content-Security-Policy"[^\n]*\n','',h);h=re.sub(r'<link rel="(manifest|icon)"[^\n]*\n','',h)
+h=h.replace('</title>','</title>\n<meta name="claude:search" content="Aplicativo pessoal de educador físico, em português. Monta treinos de academia, guia cada série com carga e descanso, conta as calorias que restam no dia, lê relatórios de bioimpedância e conversa sobre treino. Visual branco com números grandes. Também conhecido como diário de treino ou personal trainer.">')
+open(f'{S}/index.html','w').write(h)
